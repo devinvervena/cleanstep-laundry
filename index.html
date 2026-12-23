@@ -397,8 +397,8 @@
           </button>
         </div>
 
-        <!-- Filter & Pencarian -->
-        <div class="flex flex-col gap-2">
+        <!-- Filter & Pencarian (otomatis tersembunyi jika belum ada pesanan) -->
+        <div id="ordersToolbar" class="flex flex-col gap-2">
           <input id="searchOrderInput" oninput="renderOrders()" type="text" placeholder="🔍 Cari nama, layanan, atau alamat..." class="w-full bg-white rounded-xl border border-slate-300 px-3.5 py-2.5 text-xs focus:outline-none focus:ring-2 focus:ring-blue-600" />
           <div class="flex gap-1.5 overflow-x-auto pb-0.5">
             <button onclick="setOrderFilter('Semua')" data-filter="Semua" class="filter-chip btn-press text-[11px] font-bold px-3 py-1.5 rounded-full bg-slate-900 text-white">Semua</button>
@@ -595,24 +595,66 @@
       </button>
     </nav>
 
-    <!-- Modal Chat Kurir / CS -->
-    <div id="supportModal" class="hidden absolute inset-0 bg-slate-900/60 z-50 flex items-end">
-      <div class="bg-white w-full rounded-t-3xl p-5 flex flex-col gap-3 shadow-2xl">
-        <div class="flex justify-between items-center">
-          <h3 class="font-extrabold text-base text-slate-900">Bantuan & Chat Kurir</h3>
-          <button onclick="toggleSupportModal(false)" class="btn-press w-8 h-8 rounded-full bg-slate-100 font-bold text-slate-600">✕</button>
+    <!-- Modal Chat Kurir / CS (Telepon, Video Call, Foto & Pesan Langsung) -->
+    <div id="supportModal" class="hidden absolute inset-0 bg-slate-900/70 z-50 flex items-end">
+      <div class="bg-white w-full h-[78%] rounded-t-3xl flex flex-col shadow-2xl overflow-hidden">
+        <!-- Header Chat -->
+        <div class="bg-blue-700 text-white px-4 py-3 flex items-center justify-between shrink-0">
+          <div class="flex items-center gap-2.5">
+            <div class="w-9 h-9 rounded-full bg-white/20 flex items-center justify-center text-lg">🛵</div>
+            <div>
+              <h3 class="font-extrabold text-sm leading-tight">Mas Adi (Kurir CleanStep)</h3>
+              <p class="text-[10px] text-emerald-300 font-semibold flex items-center gap-1">
+                <span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span> Online • Sedang menuju lokasi
+              </p>
+            </div>
+          </div>
+          <div class="flex items-center gap-1.5">
+            <button onclick="startCall('voice')" title="Telepon Kurir" class="btn-press w-8 h-8 rounded-full bg-white/15 hover:bg-white/25 flex items-center justify-center text-sm">📞</button>
+            <button onclick="startCall('video')" title="Video Call Kurir" class="btn-press w-8 h-8 rounded-full bg-white/15 hover:bg-white/25 flex items-center justify-center text-sm">📹</button>
+            <button onclick="toggleSupportModal(false)" class="btn-press w-8 h-8 rounded-full bg-white/15 hover:bg-white/25 font-bold text-xs">✕</button>
+          </div>
         </div>
-        <div class="flex flex-col gap-2">
-          <button onclick="resolveIssue('Kurir sudah dihubungi dan segera menuju lokasi Anda.')" class="btn-press text-left p-3.5 rounded-xl bg-slate-100 hover:bg-blue-50 border border-slate-200 font-bold text-xs">
-            🛵 Kurir belum sampai di kos
-          </button>
-          <button onclick="resolveIssue('Jadwal penjemputan berhasil diperbarui oleh CS.')" class="btn-press text-left p-3.5 rounded-xl bg-slate-100 hover:bg-blue-50 border border-slate-200 font-bold text-xs">
-            ⏰ Ubah jam penjemputan
-          </button>
-          <button onclick="resolveIssue('CS sedang membalas pesan terkait penanganan bahan sepatu.')" class="btn-press text-left p-3.5 rounded-xl bg-slate-100 hover:bg-blue-50 border border-slate-200 font-bold text-xs">
-            🧼 Tanya penanganan bahan sepatu
-          </button>
+
+        <!-- Area Pesan Chat -->
+        <div id="chatMessages" class="flex-1 overflow-y-auto p-3.5 bg-slate-50 flex flex-col gap-2.5 text-xs">
+          <div class="self-start max-w-[82%] bg-white border border-slate-200 rounded-2xl rounded-tl-sm px-3 py-2 shadow-sm">
+            <p class="text-slate-800">Halo kak, saya sudah sampai di depan gang Tahunan nih. Posisi kosnya sebelah mana ya? 🙏</p>
+            <span class="block text-[9px] text-slate-400 mt-1 text-right">Baru saja</span>
+          </div>
         </div>
+
+        <!-- Balasan Cepat -->
+        <div class="px-3 py-2 bg-white border-t border-slate-100 flex gap-1.5 overflow-x-auto shrink-0">
+          <button onclick="sendQuickChat('Saya di depan gerbang kos, pakai kaos hitam')" class="btn-press whitespace-nowrap bg-blue-50 text-blue-700 border border-blue-200 text-[10px] font-bold px-2.5 py-1.5 rounded-full">📍 Di depan gerbang</button>
+          <button onclick="sendQuickChat('Masuk aja kak, taruh di rak sepatu depan')" class="btn-press whitespace-nowrap bg-blue-50 text-blue-700 border border-blue-200 text-[10px] font-bold px-2.5 py-1.5 rounded-full">👟 Taruh di rak</button>
+          <button onclick="sendQuickChat('Sebentar kak, saya turun dulu')" class="btn-press whitespace-nowrap bg-blue-50 text-blue-700 border border-blue-200 text-[10px] font-bold px-2.5 py-1.5 rounded-full">⏱ Sebentar keluar</button>
+        </div>
+
+        <!-- Input Chat + Kirim Foto -->
+        <div class="p-3 bg-white border-t border-slate-200 flex items-center gap-2 shrink-0">
+          <label class="btn-press w-9 h-9 rounded-xl bg-slate-100 hover:bg-slate-200 flex items-center justify-center text-base cursor-pointer shrink-0" title="Kirim Foto Patokan/Sepatu">
+            📷
+            <input id="chatPhotoInput" type="file" accept="image/*" class="hidden" onchange="sendChatPhoto(event)" />
+          </label>
+          <input id="chatInput" type="text" onkeydown="if(event.key==='Enter') sendChatMessage()" placeholder="Tulis pesan untuk kurir / CS..." class="flex-1 bg-slate-100 rounded-xl px-3 py-2.5 text-xs focus:outline-none focus:ring-2 focus:ring-blue-600" />
+          <button onclick="sendChatMessage()" class="btn-press bg-blue-700 hover:bg-blue-800 text-white font-bold text-xs px-3.5 py-2.5 rounded-xl shadow shrink-0">Kirim</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Overlay Panggilan Telepon / Video Call -->
+    <div id="callOverlay" class="hidden absolute inset-0 bg-slate-900 text-white z-[60] flex flex-col items-center justify-between py-14 px-6">
+      <div class="text-center">
+        <p id="callTypeLabel" class="text-xs font-bold text-emerald-400 uppercase tracking-wider">Panggilan Suara</p>
+        <div id="callAvatar" class="w-24 h-24 rounded-full bg-blue-600/30 border-2 border-blue-400 flex items-center justify-center text-5xl mx-auto mt-6 mb-4 pulse-dot">🛵</div>
+        <h3 class="font-extrabold text-xl">Mas Adi (Kurir)</h3>
+        <p id="callStatusText" class="text-sm text-slate-300 mt-1">Menghubungkan...</p>
+      </div>
+      <div class="flex items-center gap-6">
+        <button onclick="showToast('Mikrofon dibisukan')" class="btn-press w-14 h-14 rounded-full bg-slate-800 flex items-center justify-center text-xl">🔇</button>
+        <button onclick="endCall()" class="btn-press w-16 h-16 rounded-full bg-rose-600 hover:bg-rose-700 flex items-center justify-center text-2xl shadow-xl">📵</button>
+        <button onclick="showToast('Speaker aktif')" class="btn-press w-14 h-14 rounded-full bg-slate-800 flex items-center justify-center text-xl">🔊</button>
       </div>
     </div>
 
@@ -645,27 +687,10 @@
     setInterval(updateClock, 30000);
 
     // Data Default Pesanan agar langsung terlihat penuh saat pertama dibuka
-    const defaultOrders = [
-      {
-        id: 'CS-2026-089',
-        customer: 'Rian Pratama',
-        service: 'Deep Clean Sepatu',
-        price: 45000,
-        qty: 1,
-        estimate: '2 Hari',
-        discount: 0,
-        payMethod: 'QRIS',
-        address: 'Kos Melati Kamar 27, Tahunan, Jepara',
-        date: new Date().toISOString().split('T')[0],
-        time: '13:00 - 15:00',
-        notes: 'Sneakers kanvas, noda di midsole',
-        status: 'Dijemput',
-        rating: null
-      }
-    ];
+    const defaultOrders = [];
 
     const state = {
-      orders: JSON.parse(localStorage.getItem('cleanstep_orders_v3') || 'null') || defaultOrders,
+      orders: JSON.parse(localStorage.getItem('cleanstep_orders_v4') || 'null') || defaultOrders,
       latestReview: JSON.parse(localStorage.getItem('cleanstep_review_v3') || 'null'),
       filter: 'Semua',
       editingOrderId: null,
@@ -683,7 +708,7 @@
     };
 
     function saveOrders() {
-      localStorage.setItem('cleanstep_orders_v3', JSON.stringify(state.orders));
+      localStorage.setItem('cleanstep_orders_v4', JSON.stringify(state.orders));
       updateBadges();
     }
 
@@ -969,7 +994,24 @@
 
     function renderOrders() {
       const container = document.getElementById('ordersListContainer');
+      const toolbar = document.getElementById('ordersToolbar');
       const keyword = (document.getElementById('searchOrderInput').value || '').toLowerCase();
+
+      if (state.orders.length === 0) {
+        toolbar.classList.add('hidden');
+        container.innerHTML = `
+          <div class="bg-white border border-slate-200 rounded-3xl p-7 text-center shadow-sm mt-2">
+            <div class="w-14 h-14 rounded-2xl bg-blue-50 text-blue-600 flex items-center justify-center text-3xl mx-auto mb-3">📭</div>
+            <p class="text-sm font-extrabold text-slate-900">Belum Ada Pesanan</p>
+            <p class="text-xs text-slate-500 mt-1 leading-relaxed">Pesanan aktif maupun riwayat pesanan yang sudah selesai akan muncul di sini.</p>
+            <button onclick="openCreateOrder('Deep Clean Sepatu', 45000, '2 Hari')" class="btn-press mt-4 bg-blue-700 hover:bg-blue-800 text-white font-extrabold text-xs px-5 py-3 rounded-xl shadow">
+              + Buat Pesanan Pertama
+            </button>
+          </div>
+        `;
+        return;
+      }
+      toolbar.classList.remove('hidden');
 
       const filtered = state.orders.filter(o => {
         const matchStatus = state.filter === 'Semua' || o.status === state.filter;
@@ -1286,6 +1328,87 @@
 
       document.getElementById('totalDistanceText').textContent = totalDist.toFixed(2) + ' km';
       map.fitBounds(L.latLngBounds(latlngs), { padding: [24, 24] });
+    }
+
+
+    // ==========================
+    // CHAT KURIR, FOTO, TELEPON & VIDEO CALL
+    // ==========================
+    let callTimerInterval = null;
+    let callSeconds = 0;
+
+    function appendChatBubble(text, sender, imgSrc = null) {
+      const box = document.getElementById('chatMessages');
+      const div = document.createElement('div');
+      const isMe = sender === 'me';
+      div.className = isMe
+        ? 'self-end max-w-[82%] bg-blue-700 text-white rounded-2xl rounded-tr-sm px-3 py-2 shadow-sm'
+        : 'self-start max-w-[82%] bg-white border border-slate-200 text-slate-800 rounded-2xl rounded-tl-sm px-3 py-2 shadow-sm';
+      const now = new Date();
+      const timeStr = String(now.getHours()).padStart(2, '0') + ':' + String(now.getMinutes()).padStart(2, '0');
+      div.innerHTML = (imgSrc ? `<img src="${imgSrc}" class="w-full max-h-40 object-cover rounded-xl mb-1.5" />` : '') +
+                      (text ? `<p>${text}</p>` : '') +
+                      `<span class="block text-[9px] ${isMe ? 'text-blue-200' : 'text-slate-400'} mt-1 text-right">${timeStr}</span>`;
+      box.appendChild(div);
+      box.scrollTop = box.scrollHeight;
+    }
+
+    function sendChatMessage() {
+      const input = document.getElementById('chatInput');
+      const text = input.value.trim();
+      if (!text) return;
+      appendChatBubble(text, 'me');
+      input.value = '';
+      setTimeout(() => {
+        appendChatBubble('Siap kak, terima kasih infonya! Saya langsung meluncur ke titik ya. 🛵', 'kurir');
+      }, 900);
+    }
+
+    function sendQuickChat(text) {
+      appendChatBubble(text, 'me');
+      setTimeout(() => {
+        appendChatBubble('Oke siap kak, sudah terlihat. Ditunggu ya!', 'kurir');
+      }, 800);
+    }
+
+    function sendChatPhoto(e) {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = function(ev) {
+        appendChatBubble('Ini foto patokan / sepatunya kak.', 'me', ev.target.result);
+        setTimeout(() => {
+          appendChatBubble('Fotonya jelas banget kak, terima kasih! Saya menuju ke situ sekarang.', 'kurir');
+        }, 1000);
+      };
+      reader.readAsDataURL(file);
+      e.target.value = '';
+    }
+
+    function startCall(type) {
+      const overlay = document.getElementById('callOverlay');
+      const label = document.getElementById('callTypeLabel');
+      const status = document.getElementById('callStatusText');
+      label.textContent = type === 'video' ? '📹 Video Call Kurir' : '📞 Panggilan Suara';
+      status.textContent = 'Menghubungkan...';
+      overlay.classList.remove('hidden');
+      callSeconds = 0;
+      clearInterval(callTimerInterval);
+      setTimeout(() => {
+        if (overlay.classList.contains('hidden')) return;
+        callTimerInterval = setInterval(() => {
+          callSeconds++;
+          const m = String(Math.floor(callSeconds / 60)).padStart(2, '0');
+          const s = String(callSeconds % 60).padStart(2, '0');
+          status.textContent = `Terhubung • ${m}:${s}`;
+        }, 1000);
+      }, 1200);
+    }
+
+    function endCall() {
+      clearInterval(callTimerInterval);
+      document.getElementById('callOverlay').classList.add('hidden');
+      showToast('Panggilan berakhir.');
     }
 
     // Init
