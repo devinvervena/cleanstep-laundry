@@ -25,8 +25,8 @@
       from { opacity: 0; transform: translateY(6px); }
       to { opacity: 1; transform: translateY(0); }
     }
-    #map { height: 220px; width: 100%; border-radius: 18px; z-index: 1; }
-    #pickerMap { height: 176px; width: 100%; border-radius: 12px; z-index: 1; }
+    #map { height: 230px; min-height: 230px; width: 100%; border-radius: 18px; z-index: 1; flex-shrink: 0; background: #e2e8f0; }
+    #pickerMap { height: 200px; min-height: 200px; width: 100%; border-radius: 12px; z-index: 1; flex-shrink: 0; background: #e2e8f0; touch-action: none; }
     .pulse-dot { animation: pulse 1.8s infinite; }
     @keyframes pulse {
       0% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(37, 99, 235, 0.7); }
@@ -1124,18 +1124,322 @@
     // TRACKING & STATUS UPDATE
     // ==========================
     function computeOptimalRoute() {
-      const { route, totalDist, totalMinutes, totalStops } = computeOptimalRoute();
-      if (totalStops === 0) {
-        L.circleMarker([route[0].lat, route[0].lng], {
+      const locations = getCourierLocations();
+      const unvisited = locations.slice(1).map(l => ({ ...l }));
+      const route = [{ ...locations[0], orderSeq: 0, legDist: 0, etaMinutes: 0 }];
+      let totalDist = 0;
+      let cumMinutes = 0;
+      let seq = 0;
+
+      while (unvisited.length > 0) {
+        const current = route[route.length - 1];
+        let nearestIdx = 0;
+        let minDist = Infinity;
+        for (let i = 0; i < unvisited.length; i++) {
+          const d = haversine(current.lat, current.lng, unvisited[i].lat, unvisited[i].lng);
+          if (d < minDist) {
+            minDist = d;
+            nearestIdx = i;
+          }
+        }
+        seq++;
+        totalDist += minDist;
+        cumMinutes += Math.max(2, Math.round(minDist * 2.4)) + 3;
+        route.push({ ...unvisited[nearestIdx], orderSeq: seq, legDist: minDist, etaMinutes: cumMinutes });
+        unvisited.splice(nearestIdx, 1);
+      }
+
+      const last = route[route.length - 1];
+      if (route.length > 1) {
+        const backDist = haversine(last.lat, last.lng, locations[0].lat, locations[0].lng);
+        totalDist += backDist;
+        cumMinutes += Math.max(2, Math.round(backDist * 2.4));
+        route.push({ ...locations[0], name: 'Kembali ke Workshop', legDist: backDist, etaMinutes: cumMinutes, isReturn: true });
+      }
+      return { route, totalDist, totalMinutes: cumMinutes, totalStops: seq };
+    }
+
+    function getOrderRouteInfo(orderId) {
+      const { route, totalStops } = computeOptimalRoute();
+      const found = route.find(r => r.id === orderId && !r.isReturn);
+      if (!found) return null;
+      return { orderSeq: found.orderSeq, totalStops, etaMinutes: found.etaMinutes, legDist: found.legDist };
+    }
+
+    function openTracking(id) {
+      const order = state.orders.find(o => o.id === id);
+      if (!order) return;
+      state.activeOrderId = id;
+
+      const total = Math.max(0, order.price * order.qty - (order.discount || 0));
+      document.getElementById('trackOrderId').textContent = `Order #${order.id}`;
+      document.getElementById('trackBadge').textContent = order.status;
+      document.getElementById('trackBadge').className = `text-[11px] font-bold px-2.5 py-1 rounded-full ${getStatusBadgeClass(order.status)}`;
+      document.getElementById('trackCustomer').textContent = order.customer;
+      document.getElementById('trackService').textContent = `${order.service} (x${order.qty})`;
+      document.getElementById('trackAddress').textContent = order.address;
+      document.getElementById('trackNotes').textContent = order.notes || '-';
+      document.getElementById('trackTotal').textContent = formatRupiah(total);
+
+      const bar = document.getElementById('trackBarFill');
+      const d2 = document.getElementById('stepDot2');
+      const d3 = document.getElementById('stepDot3');
+      const title = document.getElementById('trackStatusTitle');
+      const desc = document.getElementById('trackStatusDesc');
+      const btn = document.getElementById('btnAdvanceTrack');
+
+      if (order.status === 'Dijemput') {
+        bar.style.width = '0%';
+        d2.className = 'w-8 h-8 rounded-full bg-slate-200 text-slate-500 font-extrabold text-xs flex items-center justify-center';
+        d3.className = 'w-8 h-8 rounded-full bg-slate-200 text-slate-500 font-extrabold text-xs flex items-center justify-center';
+        const rInfo = getOrderRouteInfo(order.id);
+        if (rInfo) {
+          title.textContent = `Urutan Jemput #${rInfo.orderSeq} dari ${rInfo.totalStops} lokasi`;
+          desc.textContent = `Estimasi kurir tiba: ±${rInfo.etaMinutes} menit lagi (diurutkan otomatis berdasarkan rute terdekat).`;
+        } else {
+          title.textContent = 'Kurir menuju lokasi kos Anda';
+          desc.textContent = 'Estimasi tiba: ±12 menit lagi.';
+        }
+        btn.textContent = 'Ubah Status → Dicuci';
+        btn.disabled = false;
+      } else if (order.status === 'Dicuci') {
+        bar.style.width = '45%';
+        d2.className = 'w-8 h-8 rounded-full bg-blue-600 text-white font-extrabold text-xs flex items-center justify-center shadow';
+        d3.className = 'w-8 h-8 rounded-full bg-slate-200 text-slate-500 font-extrabold text-xs flex items-center justify-center';
+        title.textContent = 'Sepatu sedang dalam proses pencucian';
+        desc.textContent = 'Pengerjaan teliti tanpa merusak warna atau bahan.';
+        btn.textContent = 'Ubah Status → Diantar';
+        btn.disabled = false;
+      } else if (order.status === 'Diantar') {
+        bar.style.width = '88%';
+        d2.className = 'w-8 h-8 rounded-full bg-blue-600 text-white font-extrabold text-xs flex items-center justify-center shadow';
+        d3.className = 'w-8 h-8 rounded-full bg-emerald-600 text-white font-extrabold text-xs flex items-center justify-center shadow';
+        title.textContent = 'Sepatu sudah diantar ke kos!';
+        desc.textContent = 'Silakan konfirmasi diterima & beri ulasan.';
+        btn.textContent = 'Terima & Beri Ulasan →';
+        btn.disabled = false;
+      } else {
+        bar.style.width = '88%';
+        d2.className = 'w-8 h-8 rounded-full bg-emerald-600 text-white font-extrabold text-xs flex items-center justify-center shadow';
+        d3.className = 'w-8 h-8 rounded-full bg-emerald-600 text-white font-extrabold text-xs flex items-center justify-center shadow';
+        title.textContent = 'Pesanan Selesai ✓';
+        desc.textContent = 'Terima kasih telah menggunakan CleanStep.';
+        btn.textContent = 'Pesanan Sudah Selesai';
+        btn.disabled = true;
+      }
+
+      showScreen('screen-tracking');
+    }
+
+    function advanceActiveOrderStatus() {
+      const order = state.orders.find(o => o.id === state.activeOrderId);
+      if (!order) return;
+      if (order.status === 'Dijemput') {
+        order.status = 'Dicuci';
+        saveOrders();
+        openTracking(order.id);
+        showToast('Status diperbarui: Dicuci');
+      } else if (order.status === 'Dicuci') {
+        order.status = 'Diantar';
+        saveOrders();
+        openTracking(order.id);
+        showToast('Status diperbarui: Diantar');
+      } else if (order.status === 'Diantar') {
+        showScreen('screen-review');
+      }
+    }
+
+    function editCurrentTrackedOrder() {
+      if (state.activeOrderId) openEditOrder(state.activeOrderId);
+    }
+
+    function toggleSupportModal(show) {
+      document.getElementById('supportModal').classList.toggle('hidden', !show);
+    }
+
+    function resolveIssue(msg) {
+      toggleSupportModal(false);
+      showToast('✓ ' + msg);
+    }
+
+    function setRating(n) {
+      state.rating = n;
+      document.querySelectorAll('#starContainer span').forEach((s, i) => {
+        s.className = i < n ? 'text-amber-400' : 'text-slate-300';
+      });
+    }
+
+    function submitReview() {
+      const order = state.orders.find(o => o.id === state.activeOrderId);
+      if (order) {
+        order.status = 'Selesai';
+        order.rating = state.rating;
+        saveOrders();
+      }
+      const reviewText = document.getElementById('inputReview').value.trim() || 'Mantap & bersih!';
+      state.latestReview = { text: reviewText, rating: state.rating };
+      localStorage.setItem('cleanstep_review_v3', JSON.stringify(state.latestReview));
+      renderLatestReview();
+      showToast('✓ Pesanan selesai & ulasan tersimpan!');
+      showScreen('screen-orders');
+    }
+
+    function renderLatestReview() {
+      if (!state.latestReview) return;
+      document.getElementById('latestReviewStars').textContent = '★'.repeat(state.latestReview.rating) + '☆'.repeat(5 - state.latestReview.rating);
+      document.getElementById('latestReviewText').innerHTML = `"${state.latestReview.text}" — <strong>Rian Pratama</strong>`;
+    }
+
+    // ==========================
+    // NEAREST NEIGHBOR (JEPARA)
+    // ==========================
+    let map, routeLayer;
+    let pickerMap, pickerMarker;
+    const WORKSHOP_BASE = { id: 0, name: 'Workshop CleanStep (Tahunan, Jepara)', lat: -6.6185, lng: 110.6928, type: 'base' };
+
+    function updatePickedCoordUI(lat, lng) {
+      state.draft.lat = lat;
+      state.draft.lng = lng;
+      const el = document.getElementById('pickedCoordText');
+      if (el) el.textContent = `${lat.toFixed(5)}, ${lng.toFixed(5)}`;
+    }
+
+    function initPickerMap() {
+      const el = document.getElementById('pickerMap');
+      if (!el || typeof L === 'undefined') return;
+      const lat = state.draft.lat || -6.6185;
+      const lng = state.draft.lng || 110.6928;
+      if (!pickerMap) {
+        pickerMap = L.map('pickerMap', {
+          tap: false,
+          zoomControl: true
+        }).setView([lat, lng], 14);
+        L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+          attribution: '© OpenStreetMap',
+          maxZoom: 19
+        }).addTo(pickerMap);
+        pickerMarker = L.marker([lat, lng], { draggable: true }).addTo(pickerMap);
+        pickerMarker.on('dragend', () => {
+          const pos = pickerMarker.getLatLng();
+          updatePickedCoordUI(pos.lat, pos.lng);
+        });
+        pickerMap.on('click', (e) => {
+          pickerMarker.setLatLng(e.latlng);
+          updatePickedCoordUI(e.latlng.lat, e.latlng.lng);
+        });
+      } else {
+        pickerMap.setView([lat, lng], 14);
+        pickerMarker.setLatLng([lat, lng]);
+      }
+      updatePickedCoordUI(lat, lng);
+      // Ulangi invalidateSize agar di HP/mobile layout selalu ter-render penuh
+      setTimeout(() => pickerMap && pickerMap.invalidateSize(), 150);
+      setTimeout(() => pickerMap && pickerMap.invalidateSize(), 400);
+      setTimeout(() => pickerMap && pickerMap.invalidateSize(), 800);
+    }
+
+    function useMyLocation() {
+      if (!navigator.geolocation) {
+        showToast('Browser tidak mendukung GPS.');
+        return;
+      }
+      showToast('Mencari lokasi Anda...');
+      navigator.geolocation.getCurrentPosition(
+        (pos) => {
+          const lat = pos.coords.latitude;
+          const lng = pos.coords.longitude;
+          if (pickerMap && pickerMarker) {
+            pickerMap.setView([lat, lng], 16);
+            pickerMarker.setLatLng([lat, lng]);
+          }
+          updatePickedCoordUI(lat, lng);
+          showToast('✓ Lokasi GPS berhasil dipin!');
+        },
+        () => showToast('Izin lokasi ditolak. Ketuk peta secara manual.')
+      );
+    }
+
+    function getCourierLocations() {
+      const activeOrders = state.orders.filter(o => o.status !== 'Selesai');
+      return [
+        WORKSHOP_BASE,
+        ...activeOrders.map(o => ({
+          id: o.id,
+          name: `${o.customer} — ${o.service}`,
+          address: o.address,
+          lat: o.lat || -6.6185,
+          lng: o.lng || 110.6928,
+          status: o.status,
+          type: 'cust'
+        }))
+      ];
+    }
+
+        function haversine(lat1, lon1, lat2, lon2) {
+      const R = 6371;
+      const dLat = (lat2 - lat1) * Math.PI / 180;
+      const dLon = (lon2 - lon1) * Math.PI / 180;
+      const a = Math.sin(dLat / 2) ** 2 +
+                Math.cos(lat1 * Math.PI / 180) * Math.cos(lat2 * Math.PI / 180) *
+                Math.sin(dLon / 2) ** 2;
+      return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+    }
+
+    function initMap() {
+      const el = document.getElementById('map');
+      if (!el || typeof L === 'undefined') return;
+      if (!map) {
+        map = L.map('map', { tap: false }).setView([-6.615, 110.690], 12);
+        L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+          attribution: '© OpenStreetMap',
+          maxZoom: 19
+        }).addTo(map);
+      }
+      setTimeout(() => { if (map) { map.invalidateSize(); runNearestNeighbor(); } }, 150);
+      setTimeout(() => { if (map) { map.invalidateSize(); } }, 500);
+    }
+
+    function runNearestNeighbor() {
+      if (!map) return;
+      if (routeLayer) map.removeLayer(routeLayer);
+      routeLayer = L.layerGroup().addTo(map);
+
+      const locations = getCourierLocations();
+      const unvisited = locations.slice(1).map(l => ({ ...l }));
+      const route = [locations[0]];
+      if (unvisited.length === 0) {
+        L.circleMarker([locations[0].lat, locations[0].lng], {
           radius: 9, fillColor: '#0f172a', color: '#fff', weight: 2, fillOpacity: 1
         }).addTo(routeLayer).bindPopup('<strong>Workshop CleanStep</strong><br>Belum ada pesanan aktif.');
         document.getElementById('routeList').innerHTML = '<li class="list-none -ml-4 text-slate-500">Belum ada pesanan aktif untuk dijemput/diantar.</li>';
         document.getElementById('totalDistanceText').textContent = '0.00 km';
         const totalTimeEl = document.getElementById('totalTimeText');
         if (totalTimeEl) totalTimeEl.textContent = '0 menit';
-        map.setView([route[0].lat, route[0].lng], 13);
+        map.setView([locations[0].lat, locations[0].lng], 13);
         return;
       }
+      let totalDist = 0;
+
+      while (unvisited.length > 0) {
+        const current = route[route.length - 1];
+        let nearestIdx = 0;
+        let minDist = Infinity;
+        for (let i = 0; i < unvisited.length; i++) {
+          const d = haversine(current.lat, current.lng, unvisited[i].lat, unvisited[i].lng);
+          if (d < minDist) {
+            minDist = d;
+            nearestIdx = i;
+          }
+        }
+        totalDist += minDist;
+        route.push({ ...unvisited[nearestIdx], legDist: minDist });
+        unvisited.splice(nearestIdx, 1);
+      }
+
+      const last = route[route.length - 1];
+      const backDist = haversine(last.lat, last.lng, locations[0].lat, locations[0].lng);
+      totalDist += backDist;
+      route.push({ ...locations[0], name: 'Kembali ke Workshop', legDist: backDist, isReturn: true });
 
       const latlngs = route.map(p => [p.lat, p.lng]);
       L.polyline(latlngs, { color: '#1d4ed8', weight: 4, dashArray: '6, 6' }).addTo(routeLayer);
