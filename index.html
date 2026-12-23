@@ -185,7 +185,7 @@
         <div class="bg-white rounded-2xl p-4 border border-slate-200 flex flex-col gap-3.5">
           <div>
             <label class="block text-xs font-bold text-slate-700 mb-1.5">Alamat Lengkap Kos / Rumah *</label>
-            <textarea id="inputAddress" rows="2" class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-blue-600" placeholder="Contoh: Kos Melati Kamar 27, Jl. Merdeka No. 12">Kos Melati Kamar 27, Bandung</textarea>
+            <textarea id="inputAddress" rows="2" class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-blue-600" placeholder="Contoh: Kos Melati Kamar 27, Jl. Taman Siswa, Tahunan, Jepara">Kos Melati Kamar 27, Tahunan, Jepara</textarea>
           </div>
 
           <div class="grid grid-cols-2 gap-3">
@@ -743,11 +743,11 @@
     // ==========================================
     let map, routeLayer;
     const locations = [
-      { id: 0, name: 'Workshop CleanStep (Start)', lat: -6.9825, lng: 110.4090, type: 'base' },
-      { id: 1, name: 'Kos Rian (Kamar 27)', lat: -6.9885, lng: 110.4210, type: 'cust' },
-      { id: 2, name: 'Kos Budi (Tembalang)', lat: -7.0150, lng: 110.4290, type: 'cust' },
-      { id: 3, name: 'Kos Sari (Simpang Lima)', lat: -6.9904, lng: 110.4229, type: 'cust' },
-      { id: 4, name: 'Kos Andi (Pandanaran)', lat: -6.9850, lng: 110.4150, type: 'cust' }
+      { id: 0, name: 'Workshop CleanStep (Tahunan, Jepara)', lat: -6.6185, lng: 110.6928, type: 'base' },
+      { id: 1, name: 'Kos Rian (Dekat UNISNU Jepara)', lat: -6.6208, lng: 110.6962, type: 'cust' },
+      { id: 2, name: 'Kos Budi (Pecangaan, Jepara)', lat: -6.6965, lng: 110.7061, type: 'cust' },
+      { id: 3, name: 'Kos Sari (Alun-Alun Jepara)', lat: -6.5902, lng: 110.6685, type: 'cust' },
+      { id: 4, name: 'Kos Andi (Mlonggo, Jepara)', lat: -6.5356, lng: 110.7024, type: 'cust' }
     ];
 
     function haversine(lat1, lon1, lat2, lon2) {
@@ -762,7 +762,7 @@
 
     function initMap() {
       if (!map) {
-        map = L.map('map').setView([-6.995, 110.420], 13);
+        map = L.map('map').setView([-6.615, 110.690], 12);
         L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
           attribution: '© OpenStreetMap'
         }).addTo(map);
