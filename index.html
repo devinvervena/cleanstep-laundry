@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>CleanStep — Laundry & Cuci Sepatu Antar-Jemput</title>
+  <title>CleanStep — Laundry & Cuci Sepatu Antar-Jemput Jepara</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
@@ -11,51 +11,56 @@
   <style>
     body {
       font-family: 'Plus Jakarta Sans', sans-serif;
-      background: #0f172a;
+      background: radial-gradient(circle at top, #1e293b 0%, #0f172a 70%);
     }
     .phone-frame {
       width: 100%;
-      max-width: 410px;
-      min-height: 760px;
-      box-shadow: 0 25px 60px -15px rgba(0, 0, 0, 0.55);
+      max-width: 414px;
+      height: 810px;
+      box-shadow: 0 30px 70px -15px rgba(0, 0, 0, 0.65);
     }
-    .screen { display: none; }
+    .screen { display: none; animation: fadeIn 0.22s ease; }
     .screen.active { display: flex; flex-direction: column; }
-    #map { height: 240px; width: 100%; border-radius: 16px; z-index: 1; }
-    .pulse-dot {
-      animation: pulse 1.8s infinite;
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
     }
+    #map { height: 225px; width: 100%; border-radius: 16px; z-index: 1; }
+    .pulse-dot { animation: pulse 1.8s infinite; }
     @keyframes pulse {
       0% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(37, 99, 235, 0.7); }
-      70% { transform: scale(1); box-shadow: 0 0 0 10px rgba(37, 99, 235, 0); }
+      70% { transform: scale(1); box-shadow: 0 0 0 8px rgba(37, 99, 235, 0); }
       100% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(37, 99, 235, 0); }
     }
+    /* Custom scrollbar */
+    main::-webkit-scrollbar { width: 4px; }
+    main::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 99px; }
   </style>
 </head>
-<body class="min-h-screen flex flex-col items-center justify-start py-6 px-3 text-slate-900">
+<body class="min-h-screen flex flex-col items-center justify-center py-5 px-3 text-slate-900">
 
-  <!-- Mode Switcher Bar (Di luar layar HP untuk demo) -->
-  <div class="w-full max-w-[410px] mb-3 flex items-center justify-between bg-slate-800/90 text-white px-3 py-2 rounded-2xl border border-slate-700">
+  <!-- Mode Switcher Bar (Di luar bingkai HP untuk presentasi/demo) -->
+  <div class="w-full max-w-[414px] mb-3 flex items-center justify-between bg-slate-800/95 text-white px-3.5 py-2 rounded-2xl border border-slate-700/80 shadow-lg">
     <div class="flex items-center gap-2">
       <span class="w-2.5 h-2.5 rounded-full bg-emerald-400"></span>
-      <span class="text-xs font-semibold tracking-wide">DEMO HCI • CleanStep</span>
+      <span class="text-xs font-bold tracking-wide">CleanStep • Jepara</span>
     </div>
     <div class="flex gap-1.5">
-      <button onclick="switchMode('customer')" id="btnModeCustomer" class="text-xs font-semibold px-3 py-1.5 rounded-xl bg-blue-600 text-white transition">
+      <button onclick="switchMode('customer')" id="btnModeCustomer" class="text-xs font-bold px-3 py-1.5 rounded-xl bg-blue-600 text-white transition">
         Pelanggan
       </button>
-      <button onclick="switchMode('courier')" id="btnModeCourier" class="text-xs font-semibold px-3 py-1.5 rounded-xl bg-slate-700 text-slate-200 hover:bg-slate-600 transition">
+      <button onclick="switchMode('courier')" id="btnModeCourier" class="text-xs font-bold px-3 py-1.5 rounded-xl bg-slate-700 text-slate-200 hover:bg-slate-600 transition">
         Rute Kurir (AI)
       </button>
     </div>
   </div>
 
   <!-- Mobile App Container -->
-  <div class="phone-frame bg-slate-50 rounded-[34px] overflow-hidden border-[6px] border-slate-800 flex flex-col relative">
+  <div class="phone-frame bg-slate-50 rounded-[36px] overflow-hidden border-[6px] border-slate-800 flex flex-col relative">
 
     <!-- Status Bar -->
-    <div class="bg-blue-700 text-white px-6 pt-3 pb-2 flex items-center justify-between text-[11px] font-semibold">
-      <span>09:41</span>
+    <div class="bg-blue-700 text-white px-6 pt-3 pb-1.5 flex items-center justify-between text-[11px] font-semibold shrink-0">
+      <span id="clockText">09:41</span>
       <div class="flex items-center gap-1.5">
         <span>5G</span>
         <span class="inline-block w-5 h-2.5 border border-white rounded-sm p-[1px]"><span class="block w-full h-full bg-white rounded-[1px]"></span></span>
@@ -63,17 +68,19 @@
     </div>
 
     <!-- Header -->
-    <header class="bg-blue-700 text-white px-5 pt-2 pb-5 rounded-b-3xl shadow-md">
+    <header class="bg-blue-700 text-white px-5 pt-1.5 pb-4 rounded-b-[26px] shadow-md shrink-0">
       <div class="flex items-center justify-between">
         <div>
-          <p class="text-blue-200 text-xs font-medium">Halo, Rian Pratama</p>
+          <p class="text-blue-200 text-[11px] font-medium flex items-center gap-1">
+            <span>📍</span> <span id="headerLocation">Tahunan, Jepara</span>
+          </p>
           <h1 class="text-xl font-extrabold tracking-tight flex items-center gap-1.5">
             CleanStep
             <span class="text-[10px] bg-blue-500/80 px-2 py-0.5 rounded-full font-semibold">Antar-Jemput</span>
           </h1>
         </div>
-        <button onclick="showScreen('screen-guide')" class="bg-blue-600 hover:bg-blue-500 text-white text-xs font-semibold px-3 py-2 rounded-xl border border-blue-400/40 transition">
-          ? Panduan
+        <button onclick="showScreen('screen-guide')" class="bg-blue-600 hover:bg-blue-500 text-white text-xs font-bold px-3 py-2 rounded-xl border border-blue-400/40 transition flex items-center gap-1">
+          <span>?</span> Panduan
         </button>
       </div>
     </header>
@@ -85,33 +92,45 @@
       <!-- SCREEN 1: BERANDA (Hick's Law: 3 Opsi) -->
       <!-- ===================================== -->
       <section id="screen-home" class="screen active gap-4">
-        <!-- Promo Banner -->
-        <div class="bg-gradient-to-r from-amber-400 to-orange-500 text-slate-900 rounded-2xl p-4 shadow-sm flex items-center justify-between">
-          <div>
-            <span class="text-[10px] font-extrabold uppercase tracking-wider bg-white/80 px-2 py-0.5 rounded-full">Voucher Mahasiswa</span>
-            <h2 class="font-extrabold text-base mt-1">Diskon Rp10.000</h2>
-            <p class="text-xs font-medium text-slate-800">Pakai kode: <strong class="underline">HEMATKOS</strong></p>
+        <!-- Banner Promo -->
+        <div class="bg-gradient-to-r from-amber-400 via-amber-400 to-orange-500 text-slate-900 rounded-2xl p-4 shadow-sm flex items-center justify-between relative overflow-hidden">
+          <div class="z-10">
+            <span class="text-[10px] font-extrabold uppercase tracking-wider bg-white/85 px-2 py-0.5 rounded-full">Voucher Mahasiswa</span>
+            <h2 class="font-extrabold text-base mt-1.5">Diskon Rp10.000</h2>
+            <p class="text-xs font-medium text-slate-800">Kode: <strong class="underline cursor-pointer" onclick="copyVoucher()">HEMATKOS</strong> <span class="text-[10px]">(ketuk salin)</span></p>
           </div>
-          <div class="text-3xl">🎟️</div>
+          <div class="text-4xl z-10">🎟️</div>
         </div>
 
-        <div>
-          <div class="flex items-center justify-between mb-2">
-            <h2 class="font-bold text-slate-900 text-base">Pilih Layanan Utama</h2>
-            <span class="text-[11px] font-semibold text-blue-700 bg-blue-100 px-2 py-0.5 rounded-full">⭐ 4.9 (1.2rb ulasan)</span>
+        <!-- Ringkasan Pesanan Aktif (jika ada) -->
+        <button id="homeActiveOrderBanner" onclick="showScreen('screen-tracking')" class="hidden text-left bg-blue-50 border border-blue-200 rounded-2xl p-3.5 flex items-center justify-between hover:bg-blue-100/70 transition">
+          <div class="flex items-center gap-2.5">
+            <span class="w-2.5 h-2.5 rounded-full bg-blue-600 pulse-dot"></span>
+            <div>
+              <p class="text-xs font-extrabold text-blue-900" id="homeBannerTitle">Pesanan Aktif • Dijemput</p>
+              <p class="text-[11px] text-blue-700" id="homeBannerSub">Deep Clean Sepatu</p>
+            </div>
           </div>
-          <p class="text-xs text-slate-500 mb-3">Harga transparan di awal & termasuk antar-jemput ke kos.</p>
+          <span class="text-xs font-bold text-blue-700">Lacak →</span>
+        </button>
 
-          <!-- 3 Kartu Layanan (Sesuai Dokumen HCI) -->
+        <div>
+          <div class="flex items-center justify-between mb-1.5">
+            <h2 class="font-extrabold text-slate-900 text-base">Pilih Layanan Utama</h2>
+            <span class="text-[11px] font-bold text-blue-700 bg-blue-100 px-2.5 py-0.5 rounded-full">⭐ 4.9 (1,2rb)</span>
+          </div>
+          <p class="text-xs text-slate-500 mb-3">Harga transparan di awal & gratis antar-jemput area Jepara.</p>
+
+          <!-- 3 Kartu Layanan (Sesuai Dokumen HCI: Hick's Law) -->
           <div class="flex flex-col gap-3">
             <button onclick="selectService('Deep Clean Sepatu', 45000, '2 Hari', 'Cuci menyeluruh midsole, insole, upper & tali untuk sneakers kesayangan.')"
-              class="service-card text-left bg-white border-2 border-slate-200 hover:border-blue-600 rounded-2xl p-4 shadow-sm transition active:scale-[0.98]">
+              class="text-left bg-white border-2 border-slate-200 hover:border-blue-600 rounded-2xl p-4 shadow-sm transition active:scale-[0.98]">
               <div class="flex justify-between items-start gap-3">
                 <div>
-                  <span class="inline-block text-[10px] font-bold bg-blue-100 text-blue-800 px-2 py-0.5 rounded-full mb-1">Paling Laris</span>
+                  <span class="inline-block text-[10px] font-extrabold bg-blue-100 text-blue-800 px-2 py-0.5 rounded-full mb-1">Paling Laris</span>
                   <h3 class="font-extrabold text-slate-900 text-base">Deep Clean Sepatu</h3>
                   <p class="text-xs text-slate-600 mt-1">Cuci menyeluruh midsole, insole & upper. Aman untuk kanvas & suede.</p>
-                  <p class="text-[11px] font-semibold text-emerald-700 mt-2">⏱ Estimasi: 2 Hari</p>
+                  <p class="text-[11px] font-bold text-emerald-700 mt-2">⏱ Estimasi: 2 Hari</p>
                 </div>
                 <div class="text-right shrink-0">
                   <p class="font-extrabold text-blue-700 text-base">Rp45.000</p>
@@ -121,12 +140,12 @@
             </button>
 
             <button onclick="selectService('Fast Clean', 25000, '1 Hari', 'Pembersihan cepat bagian luar (upper & midsole) untuk pemakaian harian.')"
-              class="service-card text-left bg-white border-2 border-slate-200 hover:border-blue-600 rounded-2xl p-4 shadow-sm transition active:scale-[0.98]">
+              class="text-left bg-white border-2 border-slate-200 hover:border-blue-600 rounded-2xl p-4 shadow-sm transition active:scale-[0.98]">
               <div class="flex justify-between items-start gap-3">
                 <div>
                   <h3 class="font-extrabold text-slate-900 text-base">Fast Clean</h3>
                   <p class="text-xs text-slate-600 mt-1">Cuci cepat bagian luar (upper & midsole). Cocok untuk sepatu harian.</p>
-                  <p class="text-[11px] font-semibold text-emerald-700 mt-2">⏱ Estimasi: 1 Hari</p>
+                  <p class="text-[11px] font-bold text-emerald-700 mt-2">⏱ Estimasi: 1 Hari</p>
                 </div>
                 <div class="text-right shrink-0">
                   <p class="font-extrabold text-blue-700 text-base">Rp25.000</p>
@@ -136,12 +155,12 @@
             </button>
 
             <button onclick="selectService('Cuci Kering', 18000, '2 Hari', 'Cuci pakaian harian bersih, wangi, dan lipat rapi per paket 3 kg.')"
-              class="service-card text-left bg-white border-2 border-slate-200 hover:border-blue-600 rounded-2xl p-4 shadow-sm transition active:scale-[0.98]">
+              class="text-left bg-white border-2 border-slate-200 hover:border-blue-600 rounded-2xl p-4 shadow-sm transition active:scale-[0.98]">
               <div class="flex justify-between items-start gap-3">
                 <div>
                   <h3 class="font-extrabold text-slate-900 text-base">Cuci Kering (3 kg)</h3>
                   <p class="text-xs text-slate-600 mt-1">Pakaian harian bersih, wangi, dan dilipat rapi siap masuk lemari.</p>
-                  <p class="text-[11px] font-semibold text-emerald-700 mt-2">⏱ Estimasi: 2 Hari</p>
+                  <p class="text-[11px] font-bold text-emerald-700 mt-2">⏱ Estimasi: 2 Hari</p>
                 </div>
                 <div class="text-right shrink-0">
                   <p class="font-extrabold text-blue-700 text-base">Rp18.000</p>
@@ -152,13 +171,13 @@
           </div>
         </div>
 
-        <!-- Cuplikan Ulasan -->
+        <!-- Ulasan Terbaru Dinamis -->
         <div class="bg-white rounded-2xl p-3.5 border border-slate-200">
-          <div class="flex items-center justify-between mb-1">
-            <span class="text-xs font-bold text-slate-800">Ulasan Pelanggan Terbaru</span>
-            <span class="text-xs text-amber-500 font-bold">★★★★★</span>
+          <div class="flex items-center justify-between mb-1.5">
+            <span class="text-xs font-extrabold text-slate-800">Ulasan Pelanggan</span>
+            <span id="latestReviewStars" class="text-xs text-amber-500 font-bold">★★★★★</span>
           </div>
-          <p class="text-xs text-slate-600 italic">"Sneakers putihku balik kinclong, kurir tepat waktu jemput ke kos!" — <strong>Dimas, Mahasiswa</strong></p>
+          <p id="latestReviewText" class="text-xs text-slate-600 italic leading-relaxed">"Sneakers putihku balik kinclong, kurir tepat waktu jemput ke kos!" — <strong>Dimas, UNISNU</strong></p>
         </div>
       </section>
 
@@ -166,8 +185,8 @@
       <!-- SCREEN 2: FORM PENJEMPUTAN            -->
       <!-- ===================================== -->
       <section id="screen-pickup" class="screen gap-4">
-        <div class="flex items-center gap-2">
-          <button onclick="showScreen('screen-home')" class="w-9 h-9 rounded-xl bg-white border border-slate-200 flex items-center justify-center font-bold text-slate-700">←</button>
+        <div class="flex items-center gap-2.5">
+          <button onclick="showScreen('screen-home')" class="w-9 h-9 rounded-xl bg-white border border-slate-200 flex items-center justify-center font-bold text-slate-700 hover:bg-slate-100">←</button>
           <div>
             <h2 class="font-extrabold text-slate-900 text-base">Detail Penjemputan</h2>
             <p class="text-xs text-slate-500">Langkah 2 dari 4 • Satu tujuan per layar</p>
@@ -179,7 +198,11 @@
             <p class="text-[11px] font-semibold text-blue-700">Layanan Dipilih</p>
             <p id="selectedServiceName" class="font-extrabold text-slate-900 text-sm">Deep Clean Sepatu</p>
           </div>
-          <span id="selectedServicePrice" class="font-extrabold text-blue-700 text-sm">Rp45.000</span>
+          <div class="flex items-center gap-2 bg-white border border-blue-200 rounded-xl px-2 py-1">
+            <button onclick="changeQty(-1)" class="w-6 h-6 rounded-lg bg-slate-100 font-extrabold text-sm hover:bg-slate-200">-</button>
+            <span id="qtyText" class="font-extrabold text-sm w-4 text-center">1</span>
+            <button onclick="changeQty(1)" class="w-6 h-6 rounded-lg bg-blue-600 text-white font-extrabold text-sm hover:bg-blue-700">+</button>
+          </div>
         </div>
 
         <div class="bg-white rounded-2xl p-4 border border-slate-200 flex flex-col gap-3.5">
@@ -205,12 +228,11 @@
 
           <div>
             <label class="block text-xs font-bold text-slate-700 mb-1.5">Catatan Sepatu / Cucian (Opsional)</label>
-            <input id="inputNotes" type="text" class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-blue-600" placeholder="Misal: Bahan suede, ada noda kopi" value="Sneakers bahan kanvas, noda di midsole" />
+            <input id="inputNotes" type="text" class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-blue-600" value="Sneakers bahan kanvas, noda di midsole" />
           </div>
         </div>
 
-        <!-- Fitts's Law: Tombol besar di area ibu jari -->
-        <button onclick="goToSummary()" class="w-full bg-blue-700 hover:bg-blue-800 text-white font-extrabold text-base py-4 rounded-2xl shadow-lg active:scale-[0.98] transition mt-2">
+        <button onclick="goToSummary()" class="w-full bg-blue-700 hover:bg-blue-800 text-white font-extrabold text-base py-4 rounded-2xl shadow-lg active:scale-[0.98] transition mt-1">
           Lihat Rincian Harga →
         </button>
       </section>
@@ -219,28 +241,28 @@
       <!-- SCREEN 3: RINCIAN HARGA & ESTIMASI    -->
       <!-- ===================================== -->
       <section id="screen-summary" class="screen gap-4">
-        <div class="flex items-center gap-2">
-          <button onclick="showScreen('screen-pickup')" class="w-9 h-9 rounded-xl bg-white border border-slate-200 flex items-center justify-center font-bold text-slate-700">←</button>
+        <div class="flex items-center gap-2.5">
+          <button onclick="showScreen('screen-pickup')" class="w-9 h-9 rounded-xl bg-white border border-slate-200 flex items-center justify-center font-bold text-slate-700 hover:bg-slate-100">←</button>
           <div>
             <h2 class="font-extrabold text-slate-900 text-base">Rincian Harga & Estimasi</h2>
             <p class="text-xs text-slate-500">Langkah 3 dari 4 • Transparan di awal</p>
           </div>
         </div>
 
-        <div class="bg-white rounded-2xl p-4 border border-slate-200 flex flex-col gap-3">
-          <div class="flex justify-between text-sm">
+        <div class="bg-white rounded-2xl p-4 border border-slate-200 flex flex-col gap-2.5 text-sm">
+          <div class="flex justify-between">
             <span class="text-slate-500">Layanan</span>
-            <span id="sumService" class="font-bold text-slate-900">Deep Clean Sepatu</span>
+            <span id="sumService" class="font-bold text-slate-900">Deep Clean Sepatu (x1)</span>
           </div>
-          <div class="flex justify-between text-sm">
+          <div class="flex justify-between">
             <span class="text-slate-500">Alamat Jemput</span>
             <span id="sumAddress" class="font-semibold text-slate-800 text-right max-w-[60%]">Kos Melati Kamar 27</span>
           </div>
-          <div class="flex justify-between text-sm">
+          <div class="flex justify-between">
             <span class="text-slate-500">Jadwal Jemput</span>
             <span id="sumTime" class="font-semibold text-slate-800">13:00 - 15:00</span>
           </div>
-          <div class="flex justify-between text-sm border-t border-slate-100 pt-2.5">
+          <div class="flex justify-between border-t border-slate-100 pt-2.5">
             <span class="text-slate-500">Estimasi Selesai</span>
             <span id="sumEstimate" class="font-bold text-emerald-700">2 Hari Kerja</span>
           </div>
@@ -259,7 +281,7 @@
         <!-- Total Harga -->
         <div class="bg-slate-900 text-white rounded-2xl p-4 flex flex-col gap-2">
           <div class="flex justify-between text-xs text-slate-300">
-            <span>Biaya Layanan</span>
+            <span>Subtotal Layanan</span>
             <span id="sumBasePrice">Rp45.000</span>
           </div>
           <div class="flex justify-between text-xs text-slate-300">
@@ -276,8 +298,7 @@
           </div>
         </div>
 
-        <!-- Percabangan User Flow 1: Setuju / Tidak -->
-        <div class="flex flex-col gap-2.5">
+        <div class="flex flex-col gap-2">
           <button onclick="showScreen('screen-payment')" class="w-full bg-blue-700 hover:bg-blue-800 text-white font-extrabold text-base py-4 rounded-2xl shadow-lg active:scale-[0.98] transition">
             Setuju & Pilih Pembayaran
           </button>
@@ -288,11 +309,11 @@
       </section>
 
       <!-- ===================================== -->
-      <!-- SCREEN 4: PEMBAYARAN (CASHLESS)       -->
+      <!-- SCREEN 4: PEMBAYARAN (DINAMIS)        -->
       <!-- ===================================== -->
       <section id="screen-payment" class="screen gap-4">
-        <div class="flex items-center gap-2">
-          <button onclick="showScreen('screen-summary')" class="w-9 h-9 rounded-xl bg-white border border-slate-200 flex items-center justify-center font-bold text-slate-700">←</button>
+        <div class="flex items-center gap-2.5">
+          <button onclick="showScreen('screen-summary')" class="w-9 h-9 rounded-xl bg-white border border-slate-200 flex items-center justify-center font-bold text-slate-700 hover:bg-slate-100">←</button>
           <div>
             <h2 class="font-extrabold text-slate-900 text-base">Pembayaran Cashless</h2>
             <p class="text-xs text-slate-500">Langkah 4 dari 4 • E-Wallet / QRIS</p>
@@ -300,36 +321,44 @@
         </div>
 
         <div class="bg-blue-700 text-white rounded-2xl p-4 flex justify-between items-center">
-          <span class="text-xs font-medium text-blue-100">Total Tagihan</span>
+          <div>
+            <span class="text-xs font-medium text-blue-100">Total Tagihan</span>
+            <p id="selectedPayLabel" class="text-[11px] font-bold text-amber-300 mt-0.5">Metode: QRIS</p>
+          </div>
           <span id="payTotal" class="text-xl font-extrabold">Rp45.000</span>
         </div>
 
-        <div class="bg-white rounded-2xl p-4 border border-slate-200 flex flex-col gap-2.5">
-          <p class="text-xs font-bold text-slate-700 mb-1">Pilih Metode Pembayaran</p>
-          <label class="flex items-center gap-3 p-3 rounded-xl border-2 border-blue-600 bg-blue-50/50 cursor-pointer">
-            <input type="radio" name="payMethod" value="QRIS" checked class="w-4 h-4 accent-blue-700" />
+        <div class="bg-white rounded-2xl p-4 border border-slate-200 flex flex-col gap-2.5" id="payMethodsGroup">
+          <p class="text-xs font-bold text-slate-700 mb-0.5">Pilih Metode Pembayaran</p>
+
+          <button type="button" onclick="selectPayMethod('QRIS', this)" class="pay-card text-left flex items-center gap-3 p-3 rounded-xl border-2 border-blue-600 bg-blue-50/70 transition">
+            <span class="text-xl">📱</span>
             <div class="flex-1">
-              <p class="font-bold text-sm">QRIS (Semua Bank & E-Wallet)</p>
+              <p class="font-bold text-sm text-slate-900">QRIS (Semua Bank & E-Wallet)</p>
               <p class="text-[11px] text-slate-500">Konfirmasi instan & bebas biaya admin</p>
             </div>
-          </label>
-          <label class="flex items-center gap-3 p-3 rounded-xl border border-slate-200 hover:bg-slate-50 cursor-pointer">
-            <input type="radio" name="payMethod" value="GoPay" class="w-4 h-4 accent-blue-700" />
+            <span class="pay-check text-blue-700 font-extrabold">●</span>
+          </button>
+
+          <button type="button" onclick="selectPayMethod('GoPay', this)" class="pay-card text-left flex items-center gap-3 p-3 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 transition">
+            <span class="text-xl">💚</span>
             <div class="flex-1">
-              <p class="font-bold text-sm">GoPay</p>
+              <p class="font-bold text-sm text-slate-900">GoPay</p>
               <p class="text-[11px] text-slate-500">Langsung terhubung ke akun Anda</p>
             </div>
-          </label>
-          <label class="flex items-center gap-3 p-3 rounded-xl border border-slate-200 hover:bg-slate-50 cursor-pointer">
-            <input type="radio" name="payMethod" value="DANA" class="w-4 h-4 accent-blue-700" />
+            <span class="pay-check text-slate-300 font-extrabold">○</span>
+          </button>
+
+          <button type="button" onclick="selectPayMethod('DANA / ShopeePay', this)" class="pay-card text-left flex items-center gap-3 p-3 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 transition">
+            <span class="text-xl">💳</span>
             <div class="flex-1">
-              <p class="font-bold text-sm">DANA / ShopeePay</p>
+              <p class="font-bold text-sm text-slate-900">DANA / ShopeePay</p>
               <p class="text-[11px] text-slate-500">Cepat dan aman</p>
             </div>
-          </label>
+            <span class="pay-check text-slate-300 font-extrabold">○</span>
+          </button>
         </div>
 
-        <!-- Kotak Simulasi Percabangan User Flow 1 -->
         <div class="bg-amber-50 border border-amber-200 rounded-2xl p-3">
           <p class="text-[11px] font-bold text-amber-800 mb-2">Simulasi Percabangan User Flow 1 (Untuk Demo):</p>
           <div class="grid grid-cols-2 gap-2">
@@ -342,7 +371,6 @@
           </div>
         </div>
 
-        <!-- Pesan Error (Muncul jika gagal) -->
         <div id="paymentErrorBox" class="hidden bg-rose-50 border-2 border-rose-400 text-rose-900 rounded-2xl p-3.5">
           <p class="font-extrabold text-sm">Pembayaran Gagal</p>
           <p class="text-xs mt-0.5">Koneksi terputus atau saldo belum mencukupi. Anda tidak perlu mengulang isian dari awal.</p>
@@ -353,13 +381,13 @@
       </section>
 
       <!-- ===================================== -->
-      <!-- SCREEN 5: PESANAN SAYA (TRACKING)     -->
+      <!-- SCREEN 5: PESANAN SAYA & RIWAYAT      -->
       <!-- ===================================== -->
       <section id="screen-tracking" class="screen gap-4">
         <div class="flex items-center justify-between">
           <div>
             <h2 class="font-extrabold text-slate-900 text-base">Pesanan Saya</h2>
-            <p class="text-xs text-slate-500">Order #CS-2026-089 • Status Real-Time</p>
+            <p id="trackOrderId" class="text-xs text-slate-500">Order #CS-2026-089 • Status Real-Time</p>
           </div>
           <span class="text-[11px] font-bold bg-blue-100 text-blue-800 px-2.5 py-1 rounded-full flex items-center gap-1.5">
             <span class="w-2 h-2 rounded-full bg-blue-600 pulse-dot"></span> Aktif
@@ -369,8 +397,8 @@
         <!-- Progress Bar Status -->
         <div class="bg-white rounded-2xl p-4 border border-slate-200">
           <div class="flex justify-between items-center relative mb-2">
-            <div class="absolute top-3.5 left-4 right-4 h-1 bg-slate-200 -z-0"></div>
-            <div id="trackBarFill" class="absolute top-3.5 left-4 h-1 bg-blue-600 transition-all duration-500 -z-0" style="width: 0%;"></div>
+            <div class="absolute top-3.5 left-5 right-5 h-1 bg-slate-200 -z-0"></div>
+            <div id="trackBarFill" class="absolute top-3.5 left-5 h-1 bg-blue-600 transition-all duration-500 -z-0" style="width: 0%;"></div>
 
             <div class="flex flex-col items-center z-10 w-16">
               <div id="stepDot1" class="w-8 h-8 rounded-full bg-blue-600 text-white font-extrabold text-xs flex items-center justify-center shadow">1</div>
@@ -391,23 +419,32 @@
             <p id="trackStatusDesc" class="text-xs text-blue-700 mt-0.5">Estimasi tiba: 12 menit lagi (Rute tercepat via Nearest Neighbor).</p>
           </div>
 
-          <!-- Tombol Demo Lanjut Tahap -->
           <button onclick="advanceTracking()" id="btnAdvanceTrack" class="mt-3 w-full bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs py-2.5 rounded-xl transition">
             Simulasikan Tahap Berikutnya →
           </button>
         </div>
 
-        <!-- Ringkasan Order -->
         <div class="bg-white rounded-2xl p-4 border border-slate-200 text-xs flex flex-col gap-1.5">
           <div class="flex justify-between"><span class="text-slate-500">Layanan</span><span id="trackService" class="font-bold">Deep Clean Sepatu</span></div>
-          <div class="flex justify-between"><span class="text-slate-500">Alamat</span><span id="trackAddress" class="font-semibold text-right max-w-[60%]">Kos Melati Kamar 27</span></div>
+          <div class="flex justify-between"><span class="text-slate-500">Alamat</span><span id="trackAddress" class="font-semibold text-right max-w-[60%]">Kos Melati Kamar 27, Tahunan, Jepara</span></div>
+          <div class="flex justify-between"><span class="text-slate-500">Metode Bayar</span><span id="trackPayMethod" class="font-semibold">QRIS</span></div>
           <div class="flex justify-between"><span class="text-slate-500">Total Dibayar</span><span id="trackTotal" class="font-bold text-blue-700">Rp45.000</span></div>
         </div>
 
-        <!-- Tombol Darurat / Chat Kurir atau CS (User Flow 2) -->
-        <button onclick="toggleSupportModal(true)" class="w-full bg-amber-500 hover:bg-amber-600 text-slate-950 font-extrabold text-sm py-4 rounded-2xl shadow-md flex items-center justify-center gap-2 transition">
+        <button onclick="toggleSupportModal(true)" class="w-full bg-amber-500 hover:bg-amber-600 text-slate-950 font-extrabold text-sm py-3.5 rounded-2xl shadow-md flex items-center justify-center gap-2 transition">
           <span>💬</span> Ada Kendala? Chat Kurir / CS
         </button>
+
+        <!-- Riwayat Pesanan Tersimpan (localStorage) -->
+        <div class="bg-white rounded-2xl p-3.5 border border-slate-200">
+          <div class="flex items-center justify-between mb-2">
+            <h3 class="text-xs font-extrabold text-slate-800">Riwayat Pesanan Selesai</h3>
+            <button onclick="clearHistory()" class="text-[10px] font-bold text-rose-600 hover:underline">Hapus</button>
+          </div>
+          <div id="orderHistoryList" class="flex flex-col gap-2 text-xs text-slate-500">
+            <p class="italic">Belum ada pesanan yang selesai.</p>
+          </div>
+        </div>
       </section>
 
       <!-- ===================================== -->
@@ -422,7 +459,7 @@
 
         <div class="bg-white rounded-2xl p-4 border border-slate-200 text-center">
           <h3 class="font-extrabold text-sm text-slate-900">Bagaimana hasil cucian kami?</h3>
-          <p class="text-xs text-slate-500 mt-0.5">Ulasan Anda sangat membantu pengguna lain.</p>
+          <p class="text-xs text-slate-500 mt-0.5">Ulasan Anda tersimpan & tampil di Beranda.</p>
           <div id="starContainer" class="flex justify-center gap-2 my-3 text-3xl cursor-pointer">
             <span onclick="setRating(1)" class="text-amber-400">★</span>
             <span onclick="setRating(2)" class="text-amber-400">★</span>
@@ -438,28 +475,40 @@
       </section>
 
       <!-- ===================================== -->
-      <!-- SCREEN KURIR: ALGORITMA NEAREST NEIGHBOR -->
+      <!-- SCREEN KURIR: NEAREST NEIGHBOR INTERAKTIF -->
       <!-- ===================================== -->
-      <section id="screen-courier" class="screen gap-4">
+      <section id="screen-courier" class="screen gap-3.5">
         <div>
-          <h2 class="font-extrabold text-slate-900 text-base">Optimasi Rute Kurir</h2>
-          <p class="text-xs text-slate-500">Algoritma <strong>Nearest Neighbor (Greedy)</strong> + Haversine Formula</p>
+          <h2 class="font-extrabold text-slate-900 text-base">Optimasi Rute Kurir (Jepara)</h2>
+          <p class="text-xs text-slate-500">Algoritma <strong>Nearest Neighbor (Greedy)</strong> + Haversine</p>
         </div>
 
         <div id="map" class="border border-slate-300 shadow-sm"></div>
+
+        <!-- Tambah Titik Jemput Baru -->
+        <div class="bg-white rounded-2xl p-3 border border-slate-200 flex gap-2 items-center">
+          <select id="newStopPreset" class="flex-1 rounded-xl border border-slate-300 px-2.5 py-2 text-xs font-medium focus:outline-none focus:ring-2 focus:ring-blue-600">
+            <option value="">+ Tambah titik kos di Jepara...</option>
+            <option value="Kos Dewi (Mantingan)|-6.6254|110.6712">Kos Dewi (Mantingan)</option>
+            <option value="Kos Fajar (Ngabul)|-6.6525|110.6989">Kos Fajar (Ngabul)</option>
+            <option value="Kos Nina (Bangsri)|-6.5162|110.7421">Kos Nina (Bangsri)</option>
+            <option value="Kos Yoga (Mayong)|-6.7538|110.7484">Kos Yoga (Mayong)</option>
+          </select>
+          <button onclick="addCourierStop()" class="bg-blue-700 hover:bg-blue-800 text-white font-bold text-xs px-3 py-2 rounded-xl transition">Tambah</button>
+        </div>
 
         <div class="bg-blue-50 border border-blue-200 rounded-2xl p-3 flex items-center justify-between">
           <div>
             <p class="text-[11px] font-bold text-blue-800">Total Jarak Optimal</p>
             <p id="totalDistanceText" class="text-lg font-extrabold text-blue-950">-</p>
           </div>
-          <button onclick="runNearestNeighbor()" class="bg-blue-700 hover:bg-blue-800 text-white font-bold text-xs px-3.5 py-2.5 rounded-xl shadow transition">
-            Hitung Ulang Rute
+          <button onclick="runNearestNeighbor()" class="bg-blue-700 hover:bg-blue-800 text-white font-bold text-xs px-3.5 py-2 rounded-xl shadow transition">
+            Hitung Ulang
           </button>
         </div>
 
         <div class="bg-white rounded-2xl p-3.5 border border-slate-200">
-          <p class="text-xs font-bold text-slate-800 mb-2">Urutan Penjemputan Tercepat:</p>
+          <p class="text-xs font-extrabold text-slate-800 mb-2">Urutan Penjemputan Tercepat:</p>
           <ol id="routeList" class="text-xs text-slate-700 flex flex-col gap-2 list-decimal pl-4"></ol>
         </div>
       </section>
@@ -468,8 +517,8 @@
       <!-- SCREEN PANDUAN PENGGUNAAN             -->
       <!-- ===================================== -->
       <section id="screen-guide" class="screen gap-4">
-        <div class="flex items-center gap-2">
-          <button onclick="showScreen('screen-home')" class="w-9 h-9 rounded-xl bg-white border border-slate-200 flex items-center justify-center font-bold text-slate-700">←</button>
+        <div class="flex items-center gap-2.5">
+          <button onclick="showScreen('screen-home')" class="w-9 h-9 rounded-xl bg-white border border-slate-200 flex items-center justify-center font-bold text-slate-700 hover:bg-slate-100">←</button>
           <div>
             <h2 class="font-extrabold text-slate-900 text-base">Pedoman Cara Pakai</h2>
             <p class="text-xs text-slate-500">Panduan singkat aplikasi CleanStep</p>
@@ -481,44 +530,44 @@
             <h3 class="font-extrabold text-slate-900 text-sm mb-1">1. Cara Memesan Antar-Jemput</h3>
             <ul class="list-disc pl-4 space-y-1">
               <li>Pilih salah satu dari 3 layanan utama di halaman <strong>Beranda</strong>.</li>
-              <li>Isi <strong>alamat kos</strong>, pilih <strong>tanggal & jam jemput</strong>.</li>
-              <li>Periksa <strong>rincian harga & estimasi selesai</strong>. Masukkan kode voucher <strong>HEMATKOS</strong> bila ingin diskon.</li>
-              <li>Pilih pembayaran <strong>QRIS / E-Wallet</strong>. Jika gagal, cukup tekan <strong>Coba Lagi</strong> tanpa mengulang dari awal.</li>
+              <li>Atur jumlah pasang/paket, isi <strong>alamat kos</strong>, dan pilih jadwal penjemputan.</li>
+              <li>Periksa <strong>rincian harga & estimasi selesai</strong>. Pasang voucher <strong>HEMATKOS</strong> untuk diskon Rp10.000.</li>
+              <li>Pilih metode pembayaran (<strong>QRIS / GoPay / DANA</strong>). Jika simulasi gagal, cukup tekan <strong>Coba Lagi</strong> tanpa mengulang isian.</li>
             </ul>
           </div>
           <div class="border-t border-slate-100 pt-2.5">
-            <h3 class="font-extrabold text-slate-900 text-sm mb-1">2. Cara Melacak & Lapor Kendala</h3>
+            <h3 class="font-extrabold text-slate-900 text-sm mb-1">2. Melacak & Riwayat Pesanan</h3>
             <ul class="list-disc pl-4 space-y-1">
               <li>Buka tab <strong>Pesanan</strong> untuk melihat status: <em>Dijemput → Dicuci → Diantar</em>.</li>
-              <li>Jika ada kendala, tekan tombol kuning <strong>Chat Kurir / CS</strong> di bagian bawah halaman status.</li>
-              <li>Setelah sepatu sampai, berikan <strong>rating & ulasan</strong> untuk menyelesaikan pesanan.</li>
+              <li>Jika ada kendala, tekan tombol kuning <strong>Chat Kurir / CS</strong>.</li>
+              <li>Semua pesanan selesai dan ulasan tersimpan otomatis di perangkat Anda.</li>
             </ul>
           </div>
           <div class="border-t border-slate-100 pt-2.5">
             <h3 class="font-extrabold text-slate-900 text-sm mb-1">3. Demo Algoritma Rute Kurir</h3>
-            <p>Klik tombol <strong>Rute Kurir (AI)</strong> di bagian atas bingkai untuk melihat simulasi peta dan urutan penjemputan tercepat menggunakan algoritma <strong>Nearest Neighbor</strong>.</p>
+            <p>Buka tab <strong>Rute Kurir</strong> untuk melihat peta wilayah Jepara. Anda dapat menambah titik kos baru dan sistem akan menghitung ulang rute tercepat secara otomatis menggunakan algoritma <strong>Nearest Neighbor</strong>.</p>
           </div>
         </div>
       </section>
 
     </main>
 
-    <!-- Bottom Navigation (Ergonomi: Mudah dijangkau ibu jari) -->
-    <nav class="absolute bottom-0 left-0 right-0 bg-white border-t border-slate-200 px-4 py-2.5 flex justify-around items-center">
-      <button onclick="showScreen('screen-home')" class="nav-btn flex flex-col items-center gap-0.5 text-blue-700 font-bold text-[11px]">
-        <span class="text-lg">🏠</span>
+    <!-- Bottom Navigation (Dinamis Highlight Aktif) -->
+    <nav class="absolute bottom-0 left-0 right-0 bg-white/95 backdrop-blur border-t border-slate-200 px-3 py-2 flex justify-around items-center z-20">
+      <button onclick="showScreen('screen-home')" data-screen="screen-home" class="nav-btn flex flex-col items-center gap-0.5 px-3 py-1 rounded-xl text-blue-700 bg-blue-50 font-bold text-[11px] transition">
+        <span class="text-lg leading-none">🏠</span>
         <span>Beranda</span>
       </button>
-      <button onclick="showScreen('screen-tracking')" class="nav-btn flex flex-col items-center gap-0.5 text-slate-500 font-semibold text-[11px]">
-        <span class="text-lg">📦</span>
+      <button onclick="showScreen('screen-tracking')" data-screen="screen-tracking" class="nav-btn flex flex-col items-center gap-0.5 px-3 py-1 rounded-xl text-slate-500 font-semibold text-[11px] transition">
+        <span class="text-lg leading-none">📦</span>
         <span>Pesanan</span>
       </button>
-      <button onclick="switchMode('courier')" class="nav-btn flex flex-col items-center gap-0.5 text-slate-500 font-semibold text-[11px]">
-        <span class="text-lg">🗺️</span>
+      <button onclick="switchMode('courier')" data-screen="screen-courier" class="nav-btn flex flex-col items-center gap-0.5 px-3 py-1 rounded-xl text-slate-500 font-semibold text-[11px] transition">
+        <span class="text-lg leading-none">🗺️</span>
         <span>Rute Kurir</span>
       </button>
-      <button onclick="showScreen('screen-guide')" class="nav-btn flex flex-col items-center gap-0.5 text-slate-500 font-semibold text-[11px]">
-        <span class="text-lg">📖</span>
+      <button onclick="showScreen('screen-guide')" data-screen="screen-guide" class="nav-btn flex flex-col items-center gap-0.5 px-3 py-1 rounded-xl text-slate-500 font-semibold text-[11px] transition">
+        <span class="text-lg leading-none">📖</span>
         <span>Panduan</span>
       </button>
     </nav>
@@ -551,17 +600,30 @@
   </div>
 
   <script>
+    // Jam real-time di status bar
+    function updateClock() {
+      const now = new Date();
+      document.getElementById('clockText').textContent =
+        String(now.getHours()).padStart(2, '0') + ':' + String(now.getMinutes()).padStart(2, '0');
+    }
+    updateClock();
+    setInterval(updateClock, 30000);
+
     // State Aplikasi
     const state = {
       service: 'Deep Clean Sepatu',
       basePrice: 45000,
+      qty: 1,
       estimate: '2 Hari',
       discount: 0,
+      payMethod: 'QRIS',
       trackingStep: 1,
-      rating: 5
+      hasActiveOrder: false,
+      rating: 5,
+      history: JSON.parse(localStorage.getItem('cleanstep_history') || '[]'),
+      latestReview: JSON.parse(localStorage.getItem('cleanstep_review') || 'null')
     };
 
-    // Set default tanggal hari ini
     document.getElementById('inputDate').valueAsDate = new Date();
 
     function formatRupiah(num) {
@@ -575,39 +637,67 @@
       setTimeout(() => t.classList.add('hidden'), 2800);
     }
 
+    function copyVoucher() {
+      navigator.clipboard?.writeText('HEMATKOS');
+      showToast('Kode voucher HEMATKOS berhasil disalin!');
+    }
+
+    // Navigasi Layar + Highlight Bottom Nav Dinamis
     function showScreen(id) {
       document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
       document.getElementById(id).classList.add('active');
+
+      // Update highlight bottom nav
+      document.querySelectorAll('.nav-btn').forEach(btn => {
+        const target = btn.getAttribute('data-screen');
+        const isActive = (target === id) ||
+          (target === 'screen-home' && ['screen-pickup', 'screen-summary', 'screen-payment'].includes(id)) ||
+          (target === 'screen-tracking' && id === 'screen-review');
+
+        if (isActive) {
+          btn.className = 'nav-btn flex flex-col items-center gap-0.5 px-3 py-1 rounded-xl text-blue-700 bg-blue-50 font-bold text-[11px] transition';
+        } else {
+          btn.className = 'nav-btn flex flex-col items-center gap-0.5 px-3 py-1 rounded-xl text-slate-500 font-semibold text-[11px] transition';
+        }
+      });
+
+      // Sinkronkan tombol mode di bar atas
+      const btnC = document.getElementById('btnModeCustomer');
+      const btnR = document.getElementById('btnModeCourier');
       if (id === 'screen-courier') {
+        btnR.className = 'text-xs font-bold px-3 py-1.5 rounded-xl bg-blue-600 text-white transition';
+        btnC.className = 'text-xs font-bold px-3 py-1.5 rounded-xl bg-slate-700 text-slate-200 hover:bg-slate-600 transition';
         setTimeout(() => initMap(), 120);
+      } else {
+        btnC.className = 'text-xs font-bold px-3 py-1.5 rounded-xl bg-blue-600 text-white transition';
+        btnR.className = 'text-xs font-bold px-3 py-1.5 rounded-xl bg-slate-700 text-slate-200 hover:bg-slate-600 transition';
       }
+
+      if (id === 'screen-tracking') renderHistory();
     }
 
     function switchMode(mode) {
-      const btnC = document.getElementById('btnModeCustomer');
-      const btnR = document.getElementById('btnModeCourier');
-      if (mode === 'customer') {
-        btnC.className = 'text-xs font-semibold px-3 py-1.5 rounded-xl bg-blue-600 text-white transition';
-        btnR.className = 'text-xs font-semibold px-3 py-1.5 rounded-xl bg-slate-700 text-slate-200 hover:bg-slate-600 transition';
-        showScreen('screen-home');
-      } else {
-        btnR.className = 'text-xs font-semibold px-3 py-1.5 rounded-xl bg-blue-600 text-white transition';
-        btnC.className = 'text-xs font-semibold px-3 py-1.5 rounded-xl bg-slate-700 text-slate-200 hover:bg-slate-600 transition';
-        showScreen('screen-courier');
-      }
+      if (mode === 'customer') showScreen('screen-home');
+      else showScreen('screen-courier');
     }
 
     // Step 1 -> Step 2
     function selectService(name, price, estimate) {
       state.service = name;
       state.basePrice = price;
+      state.qty = 1;
       state.estimate = estimate;
       state.discount = 0;
       document.getElementById('selectedServiceName').textContent = name;
-      document.getElementById('selectedServicePrice').textContent = formatRupiah(price);
+      document.getElementById('qtyText').textContent = state.qty;
       document.getElementById('inputVoucher').value = '';
       document.getElementById('voucherMsg').classList.add('hidden');
       showScreen('screen-pickup');
+    }
+
+    function changeQty(delta) {
+      state.qty = Math.max(1, Math.min(10, state.qty + delta));
+      document.getElementById('qtyText').textContent = state.qty;
     }
 
     // Step 2 -> Step 3
@@ -617,7 +707,7 @@
         showToast('Mohon isi alamat kos terlebih dahulu!');
         return;
       }
-      document.getElementById('sumService').textContent = state.service;
+      document.getElementById('sumService').textContent = `${state.service} (x${state.qty})`;
       document.getElementById('sumAddress').textContent = addr;
       document.getElementById('sumTime').textContent = document.getElementById('inputTime').value;
       document.getElementById('sumEstimate').textContent = state.estimate + ' Kerja';
@@ -642,8 +732,9 @@
     }
 
     function updateTotalDisplay() {
-      const total = Math.max(0, state.basePrice - state.discount);
-      document.getElementById('sumBasePrice').textContent = formatRupiah(state.basePrice);
+      const subtotal = state.basePrice * state.qty;
+      const total = Math.max(0, subtotal - state.discount);
+      document.getElementById('sumBasePrice').textContent = formatRupiah(subtotal);
       document.getElementById('sumTotal').textContent = formatRupiah(total);
       document.getElementById('payTotal').textContent = formatRupiah(total);
       document.getElementById('trackTotal').textContent = formatRupiah(total);
@@ -656,20 +747,49 @@
       }
     }
 
+    // Pilihan Metode Pembayaran Dinamis
+    function selectPayMethod(name, el) {
+      state.payMethod = name;
+      document.getElementById('selectedPayLabel').textContent = 'Metode: ' + name;
+      document.querySelectorAll('.pay-card').forEach(card => {
+        card.className = 'pay-card text-left flex items-center gap-3 p-3 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 transition';
+        card.querySelector('.pay-check').textContent = '○';
+        card.querySelector('.pay-check').className = 'pay-check text-slate-300 font-extrabold';
+      });
+      el.className = 'pay-card text-left flex items-center gap-3 p-3 rounded-xl border-2 border-blue-600 bg-blue-50/70 transition';
+      el.querySelector('.pay-check').textContent = '●';
+      el.querySelector('.pay-check').className = 'pay-check text-blue-700 font-extrabold';
+    }
+
     // Step 4: Pembayaran
     function processPayment(success) {
       const errBox = document.getElementById('paymentErrorBox');
       if (success) {
         errBox.classList.add('hidden');
         state.trackingStep = 1;
-        document.getElementById('trackService').textContent = state.service;
+        state.hasActiveOrder = true;
+        document.getElementById('trackService').textContent = `${state.service} (x${state.qty})`;
         document.getElementById('trackAddress').textContent = document.getElementById('inputAddress').value;
+        document.getElementById('trackPayMethod').textContent = state.payMethod;
         updateTrackingUI();
-        showToast('Pembayaran berhasil! Kurir ditugaskan.');
+        updateHomeBanner();
+        showToast(`Pembayaran ${state.payMethod} berhasil!`);
         showScreen('screen-tracking');
       } else {
         errBox.classList.remove('hidden');
         showToast('Pembayaran gagal. Silakan coba lagi.');
+      }
+    }
+
+    function updateHomeBanner() {
+      const b = document.getElementById('homeActiveOrderBanner');
+      if (state.hasActiveOrder) {
+        b.classList.remove('hidden');
+        const label = state.trackingStep === 1 ? 'Dijemput' : state.trackingStep === 2 ? 'Dicuci' : 'Diantar';
+        document.getElementById('homeBannerTitle').textContent = `Pesanan Aktif • ${label}`;
+        document.getElementById('homeBannerSub').textContent = `${state.service} (x${state.qty})`;
+      } else {
+        b.classList.add('hidden');
       }
     }
 
@@ -678,6 +798,7 @@
       if (state.trackingStep < 3) {
         state.trackingStep++;
         updateTrackingUI();
+        updateHomeBanner();
       } else {
         showScreen('screen-review');
       }
@@ -724,31 +845,101 @@
       showToast('✓ ' + msg);
     }
 
-    // Step 6: Review
+    // Step 6: Review + Simpan Riwayat
     function setRating(n) {
       state.rating = n;
-      const stars = document.querySelectorAll('#starContainer span');
-      stars.forEach((s, i) => {
+      document.querySelectorAll('#starContainer span').forEach((s, i) => {
         s.className = i < n ? 'text-amber-400' : 'text-slate-300';
       });
     }
 
     function submitReview() {
-      showToast('Terima kasih atas ulasan ' + state.rating + ' bintang!');
+      const reviewText = document.getElementById('inputReview').value.trim() || 'Pelayanan sangat memuaskan!';
+      const total = Math.max(0, state.basePrice * state.qty - state.discount);
+
+      state.history.unshift({
+        service: `${state.service} (x${state.qty})`,
+        total: formatRupiah(total),
+        rating: state.rating,
+        date: new Date().toLocaleDateString('id-ID')
+      });
+      state.latestReview = { text: reviewText, rating: state.rating };
+      state.hasActiveOrder = false;
+
+      localStorage.setItem('cleanstep_history', JSON.stringify(state.history.slice(0, 5)));
+      localStorage.setItem('cleanstep_review', JSON.stringify(state.latestReview));
+
+      renderLatestReview();
+      updateHomeBanner();
+      showToast('Terima kasih! Ulasan & riwayat tersimpan.');
       setTimeout(() => showScreen('screen-home'), 800);
     }
 
+    function renderLatestReview() {
+      if (!state.latestReview) return;
+      document.getElementById('latestReviewStars').textContent = '★'.repeat(state.latestReview.rating) + '☆'.repeat(5 - state.latestReview.rating);
+      document.getElementById('latestReviewText').innerHTML = `"${state.latestReview.text}" — <strong>Rian Pratama</strong>`;
+    }
+
+    function renderHistory() {
+      const el = document.getElementById('orderHistoryList');
+      if (!state.history.length) {
+        el.innerHTML = '<p class="italic text-slate-400">Belum ada pesanan yang selesai.</p>';
+        return;
+      }
+      el.innerHTML = state.history.map(h => `
+        <div class="flex justify-between items-center bg-slate-50 border border-slate-200 rounded-xl px-3 py-2">
+          <div>
+            <p class="font-bold text-slate-800">${h.service}</p>
+            <p class="text-[10px] text-slate-500">${h.date} • ${'★'.repeat(h.rating)}</p>
+          </div>
+          <span class="font-extrabold text-emerald-700">${h.total}</span>
+        </div>
+      `).join('');
+    }
+
+    function clearHistory() {
+      state.history = [];
+      localStorage.removeItem('cleanstep_history');
+      renderHistory();
+      showToast('Riwayat pesanan dihapus.');
+    }
+
+    renderLatestReview();
+
     // ==========================================
-    // ALGORITMA NEAREST NEIGHBOR (RUTE KURIR)
+    // ALGORITMA NEAREST NEIGHBOR (JEPARA)
     // ==========================================
     let map, routeLayer;
-    const locations = [
+    let locations = [
       { id: 0, name: 'Workshop CleanStep (Tahunan, Jepara)', lat: -6.6185, lng: 110.6928, type: 'base' },
       { id: 1, name: 'Kos Rian (Dekat UNISNU Jepara)', lat: -6.6208, lng: 110.6962, type: 'cust' },
       { id: 2, name: 'Kos Budi (Pecangaan, Jepara)', lat: -6.6965, lng: 110.7061, type: 'cust' },
       { id: 3, name: 'Kos Sari (Alun-Alun Jepara)', lat: -6.5902, lng: 110.6685, type: 'cust' },
       { id: 4, name: 'Kos Andi (Mlonggo, Jepara)', lat: -6.5356, lng: 110.7024, type: 'cust' }
     ];
+
+    function addCourierStop() {
+      const val = document.getElementById('newStopPreset').value;
+      if (!val) {
+        showToast('Pilih titik kos terlebih dahulu!');
+        return;
+      }
+      const [name, lat, lng] = val.split('|');
+      if (locations.some(l => l.name === name)) {
+        showToast('Titik tersebut sudah ada di daftar.');
+        return;
+      }
+      locations.push({ id: Date.now(), name, lat: parseFloat(lat), lng: parseFloat(lng), type: 'cust' });
+      document.getElementById('newStopPreset').value = '';
+      showToast('Titik jemput ditambahkan!');
+      runNearestNeighbor();
+    }
+
+    function removeCourierStop(id) {
+      locations = locations.filter(l => l.id !== id);
+      runNearestNeighbor();
+    }
 
     function haversine(lat1, lon1, lat2, lon2) {
       const R = 6371;
@@ -796,11 +987,10 @@
         unvisited.splice(nearestIdx, 1);
       }
 
-      // Kembali ke Workshop
       const last = route[route.length - 1];
       const backDist = haversine(last.lat, last.lng, locations[0].lat, locations[0].lng);
       totalDist += backDist;
-      route.push({ ...locations[0], name: 'Kembali ke Workshop', legDist: backDist });
+      route.push({ ...locations[0], name: 'Kembali ke Workshop', legDist: backDist, isReturn: true });
 
       const latlngs = route.map(p => [p.lat, p.lng]);
       L.polyline(latlngs, { color: '#1d4ed8', weight: 4, dashArray: '6, 6' }).addTo(routeLayer);
@@ -809,7 +999,7 @@
       listEl.innerHTML = '';
 
       route.forEach((pt, idx) => {
-        if (idx < route.length - 1) {
+        if (!pt.isReturn) {
           L.circleMarker([pt.lat, pt.lng], {
             radius: idx === 0 ? 9 : 7,
             fillColor: idx === 0 ? '#0f172a' : '#2563eb',
@@ -819,9 +1009,15 @@
           }).addTo(routeLayer).bindPopup(`<strong>${idx === 0 ? 'Start' : 'Jemput #' + idx}:</strong> ${pt.name}`);
         }
         const li = document.createElement('li');
-        li.innerHTML = idx === 0
-          ? `<strong>${pt.name}</strong>`
-          : `<strong>${pt.name}</strong> <span class="text-blue-700 font-semibold">(+${pt.legDist.toFixed(2)} km)</span>`;
+        li.className = 'flex items-center justify-between gap-2';
+        if (idx === 0 || pt.isReturn) {
+          li.innerHTML = `<span><strong>${pt.name}</strong> ${pt.legDist ? `<span class="text-blue-700 font-semibold">(+${pt.legDist.toFixed(2)} km)</span>` : ''}</span>`;
+        } else {
+          li.innerHTML = `
+            <span><strong>${pt.name}</strong> <span class="text-blue-700 font-semibold">(+${pt.legDist.toFixed(2)} km)</span></span>
+            <button onclick="removeCourierStop(${pt.id})" class="text-[10px] font-bold text-rose-600 hover:underline shrink-0">Hapus</button>
+          `;
+        }
         listEl.appendChild(li);
       });
 
